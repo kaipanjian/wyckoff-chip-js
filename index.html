@@ -352,11 +352,12 @@
   <main class="container">
     <section class="toolbar">
       <div class="toolbar-group">
-        <label for="scenarioSelect" style="font-size: 13px; font-weight: 700;">经典结构样本：</label>
+        <label for="scenarioSelect" style="font-size: 13px; font-weight: 700;">真实 A 股案例：</label>
         <select id="scenarioSelect">
-          <option value="accumulation">底部吸筹突破（SC/TR → Spring → Test → SOS → LPS → 主升）</option>
-          <option value="distribution">高位派发破位（TR → UTAD → DemandTest → SOW → LPSY → 下跌）</option>
-          <option value="stopping">恐慌止跌与二次测试（SC → AR → ST 阶段 A 演化）</option>
+          <option value="catl_2024">宁德时代 (300750.SZ) · 2024 底部吸筹与主升全周期</option>
+          <option value="moutai_2024">贵州茅台 (600519.SH) · 2024 高位派发与破位下行</option>
+          <option value="hygon_2026">海光信息 (688041.SH) · 2026 高位派发全周期</option>
+          <option value="iflytek_2023">科大讯飞 (002230.SZ) · 2022–2023 底部止跌与弹簧启动</option>
         </select>
         <span id="scenarioSub" style="font-size: 12.5px; color: var(--muted);"></span>
       </div>
@@ -379,7 +380,7 @@
     <section class="main-grid">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">日 K 线 · 威科夫叠加渲染 + 150 档 CYQ 筹码峰</h2>
+          <h2 id="chartTitle" class="card-title">日 K 线 · 宁德时代 (300750.SZ) · 威科夫叠加渲染 + 150 档 CYQ 筹码峰</h2>
           <div class="legend">
             <span><i class="dot" style="background: var(--up);"></i>阳线 / 获利筹码 / 需求事件</span>
             <span><i class="dot" style="background: var(--down);"></i>阴线 / 支撑 / 供应事件</span>
@@ -478,7 +479,7 @@
 
   <footer>
     Powered by <a href="https://kaipanjian.cn" target="_blank" rel="noopener">开盘见 · KaiPanJian</a> ·
-    MIT License · 本演练场使用合成日线样本演示纯前端无未来函数威科夫与筹码分布算法，不构成任何投资建议。
+    MIT License · 演练场内置 A 股真实历史前复权日线与换手率数据演示纯前端无未来函数威科夫与筹码分布算法，不构成任何投资建议。
   </footer>
 
   <script type="module">
@@ -495,6 +496,7 @@
 
     const scenarioSelect = document.getElementById('scenarioSelect')
     const scenarioSub = document.getElementById('scenarioSub')
+    const chartTitle = document.getElementById('chartTitle')
     const replaySlider = document.getElementById('replaySlider')
     const replayLabel = document.getElementById('replayLabel')
     const playBtn = document.getElementById('playBtn')
@@ -516,7 +518,7 @@
     const layerEvents = document.getElementById('layerEvents')
     const layerChip = document.getElementById('layerChip')
 
-    let currentKey = 'accumulation'
+    let currentKey = 'catl_2024'
     let fullBars = SAMPLE_SCENARIOS[currentKey].build()
     let currentStudy = null
     let currentChip = null
@@ -824,9 +826,10 @@
     function loadScenario(key) {
       stopReplay()
       currentKey = key
-      const entry = SAMPLE_SCENARIOS[key] || SAMPLE_SCENARIOS.accumulation
+      const entry = SAMPLE_SCENARIOS[key] || SAMPLE_SCENARIOS.catl_2024
       fullBars = entry.build()
       scenarioSub.textContent = entry.subtitle
+      chartTitle.textContent = `日 K 线 · ${entry.stockName} (${entry.code}) · 威科夫叠加渲染 + 150 档 CYQ 筹码峰`
       highlightEventKey = ''
       hoverIdx = -1
       replaySlider.min = String(Math.min(69, fullBars.length - 1))
@@ -903,7 +906,7 @@
     communityModal.addEventListener('click', (e) => { if (e.target === communityModal) communityModal.classList.remove('open') })
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') communityModal.classList.remove('open') })
 
-    loadScenario('accumulation')
+    loadScenario('catl_2024')
   </script>
 </body>
 </html>

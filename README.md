@@ -31,7 +31,7 @@
   <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/wyckoff-playground-demo.png" alt="wyckoff-chip-js 在线威科夫与筹码分布演练场" width="840" />
 </a>
 
-<sub>👆 <b>点击上方截图立即进入免登录在线演练场</b>（支持拖动「零未来函数逐日回放滑块」、切换吸筹/派发/恐慌止跌经典走势、实时查看 Canvas 威科夫叠加渲染与右侧 150 档筹码峰）</sub>
+<sub>👆 <b>点击上方截图立即进入免登录在线演练场</b>（内置 **宁德时代 / 贵州茅台 / 海光信息 / 科大讯飞** 真实 A 股历史前复权行情与换手率，支持拖动「零未来函数逐日回放滑块」，实时查看 Canvas 威科夫叠加渲染与右侧 150 档筹码峰）</sub>
 
 </div>
 
@@ -58,9 +58,10 @@ import {
   calculateChipDistribution,
   formatChipMetrics,
 } from './src/index.mjs'
-import { buildAccumulationSample } from './examples/sample-bars.mjs'
+import { buildCatl2024Sample } from './examples/sample-bars.mjs'
 
-const bars = buildAccumulationSample()
+// 真实 A 股前复权日线 + 换手率（宁德时代 300750.SZ · 2024-03 ~ 2024-11）
+const bars = buildCatl2024Sample()
 
 // 1. 严格因果威科夫结构与周期分析（日K / 周K / 60m / 30m）
 const study = analyzeWyckoffStudy(bars, { period: 'day' })
@@ -75,8 +76,8 @@ const chip = calculateChipDistribution(bars, bars.at(-1).tradeDate)
 console.table(formatChipMetrics(chip))
 
 // 4. 逐 K 线零未来函数回放（任意截断点绝不泄露后续确认事件）
-const pastView = wyckoffReplayView(study.analysis, 88)
-console.log('截至第 89 根已确认事件数:', pastView.events.length)
+const pastView = wyckoffReplayView(study.analysis, 115)
+console.log('截至第 116 根已确认事件数:', pastView.events.length)
 ```
 
 ### 2. 在自己的 K 线 Canvas 上直接叠加威科夫图层
@@ -141,7 +142,7 @@ wyckoff-chip-js/
 │   ├── wyckoff-overlay-painter.mjs   # 生产级 Canvas 2D 双主题叠加渲染器
 │   └── chip-distribution.mjs         # 150 档 A 股 CYQ 筹码分布算法
 ├── examples/
-│   └── sample-bars.mjs               # 吸筹突破 / 高位派发 / 恐慌止跌 3 套经典样本
+│   └── sample-bars.mjs               # 宁德时代 / 贵州茅台 / 海光信息 / 科大讯飞 4 套真实 A 股历史日线样本
 └── test/                             # 29 项单元测试（零未来函数 + 筹码 + 布局回归）
 ```
 
