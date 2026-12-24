@@ -1,0 +1,43 @@
+{
+  "name": "@kaipanjian/wyckoff-chip-js",
+  "version": "0.1.0",
+  "description": "Zero-dependency pure JavaScript zero-lookahead Wyckoff Method structure/cycle analyzer, Canvas overlay painter, and 150-bin A-share CYQ Chip Distribution engine.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./wyckoff": "./src/wyckoff-cycle.mjs",
+    "./painter": "./src/wyckoff-overlay-painter.mjs",
+    "./chip": "./src/chip-distribution.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "wyckoff",
+    "wyckoff-method",
+    "chip-distribution",
+    "cyq",
+    "volume-price-analysis",
+    "technical-analysis",
+    "quant",
+    "kline",
+    "a-share",
+    "javascript",
+    "canvas"
+  ],
+  "homepage": "https://kaipanjian.cn",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kaipanjian/wyckoff-chip-js.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

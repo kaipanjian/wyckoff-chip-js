@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>wyckoff-chip-js · 无未来函数威科夫量价分析与筹码分布演练场 | 开盘见 KaiPanJian</title>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --panel: #111827;
+      --panel-2: #0f1523;
+      --canvas-bg: #070b12;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --up: #ef4444;
+      --down: #10b981;
+      --gold: #f59e0b;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    body.theme-light {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --canvas-bg: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 { margin: 0; font-size: 16.5px; font-weight: 700; }
+    .brand span { color: var(--muted); font-size: 12.5px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    a.btn-link, button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    a.btn-link:hover, button:hover { filter: brightness(1.08); border-color: #475569; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-community {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-kpj {
+      background: linear-gradient(135deg, #dc2626, #ea580c);
+      border-color: transparent;
+      color: #fff;
+    }
+    .container {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 16px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .chip-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--panel-2);
+    }
+    .chip-toggle input { accent-color: var(--accent); margin: 0; }
+    .replay-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+    }
+    .replay-bar input[type="range"] {
+      flex: 1;
+      min-width: 220px;
+      accent-color: var(--accent);
+    }
+    .replay-label {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+      min-width: 220px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr minmax(330px, 390px);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .canvas-wrap {
+      width: 100%;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; cursor: crosshair; }
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .stage-pill {
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .stage-pill.completed {
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.1);
+    }
+    .stage-pill.active {
+      border-color: #f59e0b;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .regime-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+    .pill.demand { color: #f87171; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.42); }
+    .pill.supply { color: #34d399; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.42); }
+    .pill.neutral { color: var(--muted); background: var(--panel-2); }
+    .reading { font-size: 13px; color: var(--muted); margin: 0; }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .metric-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .metric-box .k { font-size: 11.5px; color: var(--muted); }
+    .metric-box .v { font-size: 15px; font-weight: 700; font-family: var(--mono); }
+    .rise { color: var(--up); }
+    .fall { color: var(--down); }
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 290px;
+      overflow: auto;
+    }
+    .event-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .event-item:hover, .event-item.selected { border-color: var(--accent); }
+    .event-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .event-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .qr-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .qr-card h3 { margin: 0; font-size: 13.5px; }
+    .qr-card img { width: 188px; height: auto; border-radius: 10px; background: #fff; display: block; }
+    .qr-card p { margin: 0; font-size: 12px; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      max-width: 820px;
+      width: 100%;
+      max-height: 92vh;
+      overflow: auto;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-head h2 { margin: 0; font-size: 16px; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 6px 20px 26px;
+    }
+    footer a { color: #60a5fa; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">WYCKOFF + CYQ</span>
+      <div>
+        <h1>wyckoff-chip-js Playground</h1>
+        <span>严格无未来函数威科夫量价结构识别 + 150 档筹码分布纯前端交互演练场</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="themeBtn" type="button">☀ 切换亮/暗主题</button>
+      <button id="openCommunityBtn" class="btn-community" type="button">💬 交流群 / 赞赏支持</button>
+      <a class="btn-link" href="https://github.com/kaipanjian/wyckoff-chip-js" target="_blank" rel="noopener">GitHub 源码</a>
+      <a class="btn-link btn-kpj" href="https://kaipanjian.cn" target="_blank" rel="noopener">体验开盘见全 A 股实盘威科夫 →</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="toolbar">
+      <div class="toolbar-group">
+        <label for="scenarioSelect" style="font-size: 13px; font-weight: 700;">经典结构样本：</label>
+        <select id="scenarioSelect">
+          <option value="accumulation">底部吸筹突破（SC/TR → Spring → Test → SOS → LPS → 主升）</option>
+          <option value="distribution">高位派发破位（TR → UTAD → DemandTest → SOW → LPSY → 下跌）</option>
+          <option value="stopping">恐慌止跌与二次测试（SC → AR → ST 阶段 A 演化）</option>
+        </select>
+        <span id="scenarioSub" style="font-size: 12.5px; color: var(--muted);"></span>
+      </div>
+      <div class="toolbar-group">
+        <label class="chip-toggle"><input type="checkbox" id="layerRange" checked />箱体与支撑阻力</label>
+        <label class="chip-toggle"><input type="checkbox" id="layerWave" checked />威科夫波浪</label>
+        <label class="chip-toggle"><input type="checkbox" id="layerEvents" checked />结构事件标签</label>
+        <label class="chip-toggle"><input type="checkbox" id="layerChip" checked />右侧筹码峰</label>
+      </div>
+    </section>
+
+    <section class="replay-bar">
+      <span style="font-size: 12.5px; font-weight: 700; color: #60a5fa;">🔒 零未来函数逐日回放验证</span>
+      <button id="playBtn" class="btn-primary" type="button">▶ 播放逐日演化</button>
+      <button id="latestBtn" type="button">⏭ 跳至最新一根</button>
+      <input id="replaySlider" type="range" min="69" max="114" value="114" />
+      <span id="replayLabel" class="replay-label">--</span>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">日 K 线 · 威科夫叠加渲染 + 150 档 CYQ 筹码峰</h2>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--up);"></i>阳线 / 获利筹码 / 需求事件</span>
+            <span><i class="dot" style="background: var(--down);"></i>阴线 / 支撑 / 供应事件</span>
+            <span><i class="dot" style="background: #60a5fa;"></i>套牢筹码</span>
+            <span><i class="dot" style="background: var(--gold);"></i>平均成本线</span>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; font-family: var(--mono); color: var(--muted);">
+          <span id="hoverBarText">悬停主图查看当日 OHLC / 成交量 / 换手率，点击事件胶囊高亮详情</span>
+          <span id="computeStats">--</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="mainCanvas" height="520"></canvas>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">威科夫阶段与结构研判</h2>
+            <span id="regimePill" class="pill neutral">--</span>
+          </div>
+          <div id="stagesStrip" class="stages"></div>
+          <div style="font-size: 14px; font-weight: 700;" id="studyTitle">--</div>
+          <p class="reading" id="studyReading">--</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">150 档筹码分布指标（截至当前回放日）</h2>
+            <span id="chipDate" style="font-size: 12px; font-family: var(--mono); color: var(--muted);">--</span>
+          </div>
+          <div id="chipMetricsGrid" class="metrics-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">已确认威科夫事件（零未来回填）</h2>
+            <span id="eventCount" style="font-size: 12px; color: var(--muted);">--</span>
+          </div>
+          <div id="eventList" class="event-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="community">
+      <div class="card-header">
+        <h2 class="card-title">💬 交流群与赞助支持 · 加入开盘见量化开源社区</h2>
+        <span style="font-size: 12px; color: var(--muted);">威科夫量价研究 · 筹码算法交流 · 助力持续开源更多引擎</span>
+      </div>
+      <div class="qr-grid">
+        <div class="qr-card">
+          <h3>微信交流群 · 开盘见量化交流群</h3>
+          <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/wechat-group.png" alt="开盘见量化交流群二维码" loading="lazy" />
+          <p>微信扫码进群交流威科夫与量化开发</p>
+        </div>
+        <div class="qr-card">
+          <h3>微信赞赏支持</h3>
+          <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/sponsor-wechat.jpg" alt="微信赞赏支持" loading="lazy" />
+          <p>请作者喝杯咖啡 ☕ 助力持续开源</p>
+        </div>
+        <div class="qr-card">
+          <h3>支付宝赞赏支持</h3>
+          <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/sponsor-alipay.jpg" alt="支付宝赞赏支持" loading="lazy" />
+          <p>请作者喝杯咖啡 ☕ 助力持续开源</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="communityModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="communityModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="communityModalTitle">💬 开盘见量化交流群 &amp; 赞赏支持</h2>
+        <button id="closeCommunityBtn" type="button">关闭</button>
+      </div>
+      <div class="qr-grid">
+        <div class="qr-card">
+          <h3>开盘见量化交流群</h3>
+          <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/wechat-group.png" alt="开盘见量化交流群二维码" />
+          <p>微信扫码加入技术与策略交流群</p>
+        </div>
+        <div class="qr-card">
+          <h3>微信赞赏支持</h3>
+          <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/sponsor-wechat.jpg" alt="微信赞赏支持" />
+          <p>感谢支持开源社区持续维护 ☕</p>
+        </div>
+        <div class="qr-card">
+          <h3>支付宝赞赏支持</h3>
+          <img src="https://raw.githubusercontent.com/kaipanjian/.github/main/assets/sponsor-alipay.jpg" alt="支付宝赞赏支持" />
+          <p>感谢支持开源社区持续维护 ☕</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Powered by <a href="https://kaipanjian.cn" target="_blank" rel="noopener">开盘见 · KaiPanJian</a> ·
+    MIT License · 本演练场使用合成日线样本演示纯前端无未来函数威科夫与筹码分布算法，不构成任何投资建议。
+  </footer>
+
+  <script type="module">
+    import {
+      analyzeWyckoffStudy,
+      describeWyckoffStudy,
+      paintWyckoffOverlay,
+      hitWyckoffEvent,
+      wyckoffEventKey,
+      calculateChipDistribution,
+      formatChipMetrics,
+    } from './src/index.mjs'
+    import { SAMPLE_SCENARIOS } from './examples/sample-bars.mjs'
+
+    const scenarioSelect = document.getElementById('scenarioSelect')
+    const scenarioSub = document.getElementById('scenarioSub')
+    const replaySlider = document.getElementById('replaySlider')
+    const replayLabel = document.getElementById('replayLabel')
+    const playBtn = document.getElementById('playBtn')
+    const latestBtn = document.getElementById('latestBtn')
+    const themeBtn = document.getElementById('themeBtn')
+    const mainCanvas = document.getElementById('mainCanvas')
+    const hoverBarText = document.getElementById('hoverBarText')
+    const computeStats = document.getElementById('computeStats')
+    const regimePill = document.getElementById('regimePill')
+    const stagesStrip = document.getElementById('stagesStrip')
+    const studyTitle = document.getElementById('studyTitle')
+    const studyReading = document.getElementById('studyReading')
+    const chipDate = document.getElementById('chipDate')
+    const chipMetricsGrid = document.getElementById('chipMetricsGrid')
+    const eventCount = document.getElementById('eventCount')
+    const eventList = document.getElementById('eventList')
+    const layerRange = document.getElementById('layerRange')
+    const layerWave = document.getElementById('layerWave')
+    const layerEvents = document.getElementById('layerEvents')
+    const layerChip = document.getElementById('layerChip')
+
+    let currentKey = 'accumulation'
+    let fullBars = SAMPLE_SCENARIOS[currentKey].build()
+    let currentStudy = null
+    let currentChip = null
+    let currentLayout = null
+    let highlightEventKey = ''
+    let hoverIdx = -1
+    let theme = 'dark'
+    let playTimer = null
+    let lastGeom = null
+
+    function getLayers() {
+      return {
+        showBox: layerRange.checked,
+        showSwings: layerWave.checked,
+        showEvents: layerEvents.checked,
+      }
+    }
+
+    function stopReplay() {
+      if (playTimer) {
+        clearInterval(playTimer)
+        playTimer = null
+        playBtn.textContent = '▶ 播放逐日演化'
+      }
+    }
+
+    function recomputeAndRender() {
+      const t0 = performance.now()
+      const replayIdx = Number(replaySlider.value)
+      const bars = fullBars.slice(0, replayIdx + 1)
+      currentStudy = analyzeWyckoffStudy(fullBars, { period: 'day', replayIndex: replayIdx })
+      const lastBar = bars[bars.length - 1]
+      currentChip = calculateChipDistribution(bars, lastBar.tradeDate)
+      const desc = describeWyckoffStudy(currentStudy, 0, bars.length - 1)
+      const dt = (performance.now() - t0).toFixed(1)
+
+      replayLabel.textContent = `第 ${replayIdx + 1} / ${fullBars.length} 根 · ${lastBar.tradeDate}`
+      computeStats.textContent = `威科夫 + 150档筹码计算完成 (${dt} ms)`
+      chipDate.textContent = lastBar.tradeDate
+
+      // Regime pill & stages
+      const effectiveTone = desc.regimeTone && desc.regimeTone !== 'neutral' ? desc.regimeTone : (desc.tone || 'neutral')
+      const effectiveRegime = desc.regimeLabel && desc.regime !== 'neutral'
+        ? desc.regimeLabel
+        : (effectiveTone === 'demand' ? '需求占优' : effectiveTone === 'supply' ? '供应占优' : (desc.regimeLabel || '中性观察'))
+      regimePill.textContent = effectiveRegime
+      regimePill.className = `pill ${effectiveTone}`
+      studyTitle.textContent = desc.title || '威科夫结构观察'
+      studyReading.textContent = desc.reading || '拖动上方回放条观察每个事件如何在确认当根出现（绝不提前泄露未来）。'
+
+      const fallbackStages = [
+        { key: 'A', shortLabel: 'A 止跌' },
+        { key: 'B', shortLabel: 'B 震荡' },
+        { key: 'C', shortLabel: 'C 测试' },
+        { key: 'D', shortLabel: 'D 突破' },
+        { key: 'E', shortLabel: 'E 趋势' },
+      ]
+      const stages = desc.stages && desc.stages.length ? desc.stages : fallbackStages
+      stagesStrip.innerHTML = stages.map((st) => {
+        const cls = st.active ? 'active' : st.completed ? 'completed' : ''
+        return `<div class="stage-pill ${cls}">${st.shortLabel || st.label || st.key}</div>`
+      }).join('')
+
+      // Chip metrics
+      const metrics = formatChipMetrics(currentChip)
+      chipMetricsGrid.innerHTML = metrics.map((m) => `
+        <div class="metric-box">
+          <div class="k">${m.label}</div>
+          <div class="v ${m.tone || ''}">${m.value}</div>
+        </div>
+      `).join('')
+
+      // Events list
+      const evs = desc.events || []
+      eventCount.textContent = `截至 ${lastBar.tradeDate} 共 ${evs.length} 个已确认事件`
+      if (!evs.length) {
+        eventList.innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:10px 0;">当前回放位置前尚无已确认的结构事件</div>'
+      } else {
+        eventList.innerHTML = [...evs].reverse().map((ev) => {
+          const toneCls = ev.tone === 'demand' ? 'rise' : ev.tone === 'supply' ? 'fall' : ''
+          const sel = ev.key === highlightEventKey ? 'selected' : ''
+          const metaParts = []
+          if (ev.time) metaParts.push(ev.time)
+          if (ev.invalidation != null) metaParts.push(`失效位 ${Number(ev.invalidation).toFixed(2)}`)
+          return `
+            <div class="event-item ${sel}" data-key="${ev.key}">
+              <div class="event-head">
+                <span class="${toneCls}">${ev.code || ev.type}${ev.name ? ` · ${ev.name}` : ''}</span>
+                <span style="font-family:var(--mono);font-size:11.5px;color:var(--muted);">${metaParts.join(' · ')}</span>
+              </div>
+              <div class="event-desc">${ev.detail || ev.watchGuide || ''}</div>
+            </div>
+          `
+        }).join('')
+        eventList.querySelectorAll('.event-item').forEach((node) => {
+          node.addEventListener('click', () => {
+            highlightEventKey = highlightEventKey === node.dataset.key ? '' : node.dataset.key
+            eventList.querySelectorAll('.event-item').forEach((n) => n.classList.toggle('selected', n.dataset.key === highlightEventKey))
+            drawMainCanvas()
+          })
+        })
+      }
+
+      drawMainCanvas()
+    }
+
+    function drawMainCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const cssW = mainCanvas.parentElement.clientWidth || 840
+      const cssH = 520
+      mainCanvas.width = Math.round(cssW * dpr)
+      mainCanvas.height = Math.round(cssH * dpr)
+      mainCanvas.style.height = `${cssH}px`
+      const ctx = mainCanvas.getContext('2d')
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      const isLight = theme === 'light'
+      ctx.fillStyle = isLight ? '#ffffff' : '#070b12'
+      ctx.fillRect(0, 0, cssW, cssH)
+
+      const bars = currentStudy?.analysis?.bars || []
+      if (!bars.length) return
+
+      const showChip = layerChip.checked && currentChip?.status === 'ready'
+      const chipW = showChip ? Math.max(155, Math.round(cssW * 0.23)) : 0
+      const pad = { top: 26, right: showChip ? chipW + 14 : 62, bottom: 26, left: 12 }
+      const volH = 82
+      const plotW = Math.max(200, cssW - pad.left - pad.right)
+      const priceBottom = cssH - pad.bottom - volH - 12
+      const priceH = Math.max(160, priceBottom - pad.top)
+      const volTop = priceBottom + 12
+      const volBottom = cssH - pad.bottom
+
+      let minP = Infinity
+      let maxP = -Infinity
+      let maxVol = 1
+      for (const b of bars) {
+        if (b.low < minP) minP = b.low
+        if (b.high > maxP) maxP = b.high
+        if ((b.volumeShares || 0) > maxVol) maxVol = b.volumeShares
+      }
+      if (showChip && currentChip.data?.histogram?.prices?.length) {
+        const hp = currentChip.data.histogram.prices
+        minP = Math.min(minP, hp[0])
+        maxP = Math.max(maxP, hp[hp.length - 1])
+      }
+      const pSpan = Math.max(0.01, maxP - minP)
+      minP -= pSpan * 0.1
+      maxP += pSpan * 0.14
+
+      const xAt = (i) => pad.left + ((i + 0.5) / bars.length) * plotW
+      const yAt = (p) => pad.top + ((maxP - p) / (maxP - minP)) * priceH
+      const bounds = { left: pad.left, right: pad.left + plotW, top: pad.top, bottom: priceBottom }
+      lastGeom = { pad, plotW, bars, xAt, yAt, bounds }
+
+      // Grid lines & Y price labels
+      ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.16)' : 'rgba(148,163,184,0.12)'
+      ctx.fillStyle = isLight ? '#475569' : '#94a3b8'
+      ctx.font = '11px ui-monospace, monospace'
+      ctx.textAlign = 'left'
+      for (let k = 0; k <= 5; k++) {
+        const p = minP + ((maxP - minP) * k) / 5
+        const y = yAt(p)
+        ctx.beginPath()
+        ctx.moveTo(pad.left, y)
+        ctx.lineTo(bounds.right, y)
+        ctx.stroke()
+        if (!showChip) ctx.fillText(p.toFixed(2), bounds.right + 6, y + 4)
+      }
+
+      // 1. Prepare Wyckoff overlay options
+      const layers = getLayers()
+      const paintOpts = {
+        study: currentStudy,
+        start: 0,
+        end: bars.length - 1,
+        xAt,
+        yAt,
+        bounds,
+        theme,
+        scale: 1,
+        layers,
+        reserveBottomRight: false,
+        highlightEventKey,
+      }
+
+      // Paint candlesticks + volume first, then Wyckoff overlay on top for crystal readability
+      const candleW = Math.max(2, Math.min(8, (plotW / bars.length) * 0.66))
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i]
+        const x = xAt(i)
+        const up = b.close >= b.open
+        const col = up ? '#ef4444' : '#10b981'
+        ctx.strokeStyle = col
+        ctx.fillStyle = col
+        ctx.lineWidth = 1.1
+        ctx.beginPath()
+        ctx.moveTo(x, yAt(b.high))
+        ctx.lineTo(x, yAt(b.low))
+        ctx.stroke()
+        const yTop = yAt(Math.max(b.open, b.close))
+        const yBot = yAt(Math.min(b.open, b.close))
+        ctx.fillRect(x - candleW / 2, yTop, candleW, Math.max(1.2, yBot - yTop))
+
+        // Volume bar
+        const vh = ((b.volumeShares || 0) / maxVol) * (volBottom - volTop - 4)
+        ctx.fillStyle = up ? 'rgba(239,68,68,0.55)' : 'rgba(16,185,129,0.55)'
+        ctx.fillRect(x - candleW / 2, volBottom - vh, candleW, Math.max(1, vh))
+      }
+
+      // Paint Wyckoff overlay using production Canvas painter and capture exact rendered layout for hit-testing
+      currentLayout = paintWyckoffOverlay(ctx, paintOpts) || null
+
+      // 2. Paint 150-bin CYQ Chip Distribution panel aligned on right side
+      if (showChip) {
+        const chipLeft = bounds.right + 10
+        const chipRight = cssW - 10
+        const availW = Math.max(60, chipRight - chipLeft)
+        ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.25)'
+        ctx.beginPath()
+        ctx.moveTo(bounds.right + 4, pad.top)
+        ctx.lineTo(bounds.right + 4, priceBottom)
+        ctx.stroke()
+
+        const { prices, ratios } = currentChip.data.histogram
+        const maxR = Math.max(...ratios, 1e-6)
+        const lastClose = currentChip.data.close
+        const barStepPx = Math.max(1.2, priceH / prices.length)
+
+        for (let b = 0; b < prices.length; b++) {
+          const p = prices[b]
+          const y = yAt(p)
+          if (y < pad.top || y > priceBottom) continue
+          const w = (ratios[b] / maxR) * (availW - 8)
+          if (w < 0.4) continue
+          ctx.fillStyle = p <= lastClose ? 'rgba(239, 68, 68, 0.72)' : 'rgba(96, 165, 250, 0.62)'
+          ctx.fillRect(chipLeft, y - barStepPx / 2, w, Math.max(1.1, barStepPx * 0.86))
+        }
+
+        // Average cost line across chip panel
+        const avgY = yAt(currentChip.data.avgCost)
+        if (avgY >= pad.top && avgY <= priceBottom) {
+          ctx.strokeStyle = '#f59e0b'
+          ctx.lineWidth = 1.4
+          ctx.setLineDash([4, 3])
+          ctx.beginPath()
+          ctx.moveTo(chipLeft, avgY)
+          ctx.lineTo(chipRight, avgY)
+          ctx.stroke()
+          ctx.setLineDash([])
+          ctx.fillStyle = '#f59e0b'
+          ctx.font = 'bold 10.5px ui-monospace, monospace'
+          ctx.textAlign = 'right'
+          ctx.fillText(`均价 ${currentChip.data.avgCost.toFixed(2)}`, chipRight, Math.max(pad.top + 12, avgY - 4))
+        }
+
+        // Profit ratio header inside chip pane
+        ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0'
+        ctx.font = 'bold 11px "PingFang SC", "Microsoft YaHei", sans-serif'
+        ctx.textAlign = 'left'
+        ctx.fillText(`筹码分布 · 获利 ${(currentChip.data.profitRatio * 100).toFixed(1)}%`, chipLeft, pad.top - 8)
+
+        // Price labels on right edge
+        ctx.fillStyle = isLight ? '#475569' : '#94a3b8'
+        ctx.font = '10px ui-monospace, monospace'
+        ctx.textAlign = 'right'
+        for (let k = 0; k <= 4; k++) {
+          const p = minP + ((maxP - minP) * k) / 4
+          ctx.fillText(p.toFixed(2), chipRight, yAt(p) + 3)
+        }
+      }
+
+      // Volume divider & label
+      ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.2)' : 'rgba(148,163,184,0.16)'
+      ctx.beginPath()
+      ctx.moveTo(pad.left, volTop - 2)
+      ctx.lineTo(bounds.right, volTop - 2)
+      ctx.stroke()
+      ctx.fillStyle = isLight ? '#64748b' : '#94a3b8'
+      ctx.font = '10.5px ui-monospace, monospace'
+      ctx.textAlign = 'left'
+      ctx.fillText('VOL', pad.left + 4, volTop + 10)
+
+      // X-axis dates
+      ctx.textAlign = 'center'
+      const step = Math.max(1, Math.floor(bars.length / 6))
+      for (let i = 0; i < bars.length; i += step) {
+        ctx.fillText(bars[i].tradeDate, xAt(i), cssH - 8)
+      }
+
+      // Crosshair
+      if (hoverIdx >= 0 && hoverIdx < bars.length) {
+        const hx = xAt(hoverIdx)
+        ctx.strokeStyle = isLight ? 'rgba(30,41,59,0.35)' : 'rgba(148,163,184,0.45)'
+        ctx.lineWidth = 1
+        ctx.setLineDash([4, 4])
+        ctx.beginPath()
+        ctx.moveTo(hx, pad.top)
+        ctx.lineTo(hx, volBottom)
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+    }
+
+    function loadScenario(key) {
+      stopReplay()
+      currentKey = key
+      const entry = SAMPLE_SCENARIOS[key] || SAMPLE_SCENARIOS.accumulation
+      fullBars = entry.build()
+      scenarioSub.textContent = entry.subtitle
+      highlightEventKey = ''
+      hoverIdx = -1
+      replaySlider.min = String(Math.min(69, fullBars.length - 1))
+      replaySlider.max = String(fullBars.length - 1)
+      replaySlider.value = String(fullBars.length - 1)
+      recomputeAndRender()
+    }
+
+    scenarioSelect.addEventListener('change', () => loadScenario(scenarioSelect.value))
+    replaySlider.addEventListener('input', () => { stopReplay(); recomputeAndRender() })
+    latestBtn.addEventListener('click', () => {
+      stopReplay()
+      replaySlider.value = replaySlider.max
+      recomputeAndRender()
+    })
+    playBtn.addEventListener('click', () => {
+      if (playTimer) { stopReplay(); return }
+      const minVal = Number(replaySlider.min)
+      const maxVal = Number(replaySlider.max)
+      if (Number(replaySlider.value) >= maxVal) replaySlider.value = String(minVal)
+      playBtn.textContent = '⏸ 暂停回放'
+      playTimer = setInterval(() => {
+        const cur = Number(replaySlider.value)
+        if (cur >= maxVal) { stopReplay(); return }
+        replaySlider.value = String(cur + 1)
+        recomputeAndRender()
+      }, 220)
+    })
+
+    for (const cb of [layerRange, layerWave, layerEvents, layerChip]) {
+      cb.addEventListener('change', drawMainCanvas)
+    }
+
+    themeBtn.addEventListener('click', () => {
+      theme = theme === 'dark' ? 'light' : 'dark'
+      document.body.classList.toggle('theme-light', theme === 'light')
+      drawMainCanvas()
+    })
+
+    mainCanvas.addEventListener('mousemove', (e) => {
+      if (!lastGeom) return
+      const rect = mainCanvas.getBoundingClientRect()
+      const rx = e.clientX - rect.left
+      const rel = rx - lastGeom.pad.left
+      if (rel >= 0 && rel <= lastGeom.plotW) {
+        const idx = Math.max(0, Math.min(lastGeom.bars.length - 1, Math.floor((rel / lastGeom.plotW) * lastGeom.bars.length)))
+        hoverIdx = idx
+        const b = lastGeom.bars[idx]
+        hoverBarText.textContent = `${b.tradeDate}  开:${b.open.toFixed(2)}  高:${b.high.toFixed(2)}  低:${b.low.toFixed(2)}  收:${b.close.toFixed(2)}  量:${Math.round((b.volumeShares || 0) / 100)}手  换手:${(fullBars[idx]?.turnoverRate ?? 0).toFixed(2)}%`
+        drawMainCanvas()
+      }
+    })
+    mainCanvas.addEventListener('mouseleave', () => {
+      hoverIdx = -1
+      hoverBarText.textContent = '悬停主图查看当日 OHLC / 成交量 / 换手率，点击事件胶囊高亮详情'
+      drawMainCanvas()
+    })
+    mainCanvas.addEventListener('click', (e) => {
+      if (!currentLayout) return
+      const rect = mainCanvas.getBoundingClientRect()
+      const hit = hitWyckoffEvent(currentLayout, e.clientX - rect.left, e.clientY - rect.top)
+      if (hit) {
+        const hitKey = wyckoffEventKey(hit)
+        highlightEventKey = highlightEventKey === hitKey ? '' : hitKey
+        eventList.querySelectorAll('.event-item').forEach((n) => n.classList.toggle('selected', n.dataset.key === highlightEventKey))
+        drawMainCanvas()
+      }
+    })
+    window.addEventListener('resize', drawMainCanvas)
+
+    const communityModal = document.getElementById('communityModal')
+    document.getElementById('openCommunityBtn').addEventListener('click', () => communityModal.classList.add('open'))
+    document.getElementById('closeCommunityBtn').addEventListener('click', () => communityModal.classList.remove('open'))
+    communityModal.addEventListener('click', (e) => { if (e.target === communityModal) communityModal.classList.remove('open') })
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') communityModal.classList.remove('open') })
+
+    loadScenario('accumulation')
+  </script>
+</body>
+</html>
